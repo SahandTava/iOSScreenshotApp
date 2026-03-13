@@ -1,0 +1,140 @@
+name: ClipCapture
+options:
+  bundleIdPrefix: com.clipcapture
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+  defaultConfig: Debug
+  groupSortPosition: top
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: 1
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.productivity"
+
+configs:
+  Debug:
+    buildSettings:
+      SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+      DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+  Release:
+    buildSettings:
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+
+targets:
+
+  # ──────────────────────────────────────────
+  # Main App
+  # ──────────────────────────────────────────
+  ClipCapture:
+    type: application
+    platform: iOS
+    sources:
+      - path: ClipCapture/App
+      - path: ClipCapture/Shared
+    resources:
+      - path: ClipCapture/App/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clipcapture.app
+        INFOPLIST_FILE: ClipCapture/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ClipCapture/App/ClipCapture.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: YES
+        INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_CFBundleDisplayName: ClipCapture
+    dependencies:
+      - target: ClipCaptureBroadcast
+      - target: ClipCaptureBroadcastSetupUI
+      - target: ClipCaptureKeyboard
+      - target: ClipCaptureWidget
+    postBuildScripts: []
+
+  # ──────────────────────────────────────────
+  # Broadcast Upload Extension (ReplayKit)
+  # ──────────────────────────────────────────
+  ClipCaptureBroadcast:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ClipCapture/BroadcastExtension
+      - path: ClipCapture/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clipcapture.app.broadcast
+        INFOPLIST_FILE: ClipCapture/BroadcastExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ClipCapture/BroadcastExtension/ClipCaptureBroadcast.entitlements
+        SKIP_INSTALL: YES
+    entitlements:
+      path: ClipCapture/BroadcastExtension/ClipCaptureBroadcast.entitlements
+
+  # ──────────────────────────────────────────
+  # Broadcast Setup UI Extension
+  # ──────────────────────────────────────────
+  ClipCaptureBroadcastSetupUI:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ClipCapture/BroadcastSetupUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clipcapture.app.broadcast-setup
+        INFOPLIST_FILE: ClipCapture/BroadcastSetupUI/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ClipCapture/BroadcastSetupUI/ClipCaptureBroadcastSetupUI.entitlements
+        SKIP_INSTALL: YES
+
+  # ──────────────────────────────────────────
+  # Custom Keyboard Extension
+  # ──────────────────────────────────────────
+  ClipCaptureKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ClipCapture/KeyboardExtension
+      - path: ClipCapture/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clipcapture.app.keyboard
+        INFOPLIST_FILE: ClipCapture/KeyboardExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ClipCapture/KeyboardExtension/ClipCaptureKeyboard.entitlements
+        SKIP_INSTALL: YES
+
+  # ──────────────────────────────────────────
+  # Widget Extension (Live Activity)
+  # ──────────────────────────────────────────
+  ClipCaptureWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ClipCapture/Widgets
+      - path: ClipCapture/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clipcapture.app.widgets
+        INFOPLIST_FILE: ClipCapture/Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ClipCapture/Widgets/ClipCaptureWidget.entitlements
+        SKIP_INSTALL: YES
+
+schemes:
+  ClipCapture:
+    build:
+      targets:
+        ClipCapture: all
+        ClipCaptureBroadcast: all
+        ClipCaptureBroadcastSetupUI: all
+        ClipCaptureKeyboard: all
+        ClipCaptureWidget: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    archive:
+      config: Release

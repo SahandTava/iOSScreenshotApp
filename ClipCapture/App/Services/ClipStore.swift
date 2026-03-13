@@ -16,7 +16,11 @@ final class ClipStore {
     // MARK: - Core Data Stack
 
     lazy var persistentContainer: NSPersistentContainer = {
-        let container = NSPersistentContainer(name: "ClipCapture")
+        // Use programmatic model — no .xcdatamodeld file needed
+        let container = NSPersistentContainer(
+            name: "ClipCapture",
+            managedObjectModel: CoreDataModelProvider.managedObjectModel
+        )
 
         // Configure store to use shared App Group container
         let storeDescription = NSPersistentStoreDescription(url: AppConstants.coreDataStoreURL)

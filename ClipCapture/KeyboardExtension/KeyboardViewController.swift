@@ -24,16 +24,21 @@ class KeyboardViewController: UIInputViewController {
     /// Height of the clips carousel zone
     private let clipsZoneHeight: CGFloat = 70
 
+    // Search
+    private var searchBar: UITextField!
+    private var searchBarContainer: UIView!
+    private var searchToggleButton: UIButton!
+    private var isSearchExpanded = false
+    private var searchQuery: String?
+
     // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // Set up clips carousel
+        setupToolbar()
+        setupSearchBar()
         setupClipsCarousel()
-
-        // Set up globe (keyboard switch) button
-        setupGlobeButton()
 
         // Initialize Core Data connection (async, don't block keyboard display)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -105,8 +110,111 @@ class KeyboardViewController: UIInputViewController {
     private func refreshClips() {
         guard let store = clipStore else { return }
 
-        clips = store.fetchRecentClips(limit: 50)
+        if let query = searchQuery, !query.isEmpty {
+            clips = store.searchClips(query: query, limit: 50)
+        } else {
+            clips = store.fetchRecentClips(limit: 50)
+        }
         collectionView?.reloadData()
+    }
+
+    // MARK: - Toolbar (Globe + Search Toggle)
+
+    private func setupToolbar() {
+        // Globe button (keyboard switch)
+        let globeButton = UIButton(type: .system)
+        globeButton.translatesAutoresizingMaskIntoConstraints = false
+        globeButton.setImage(UIImage(systemName: "globe"), for: .normal)
+        globeButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+
+        view.addSubview(globeButton)
+
+        NSLayoutConstraint.activate([
+            globeButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            globeButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
+            globeButton.widthAnchor.constraint(equalToConstant: 40),
+            globeButton.heightAnchor.constraint(equalToConstant: 40),
+        ])
+
+        // Search toggle button
+        searchToggleButton = UIButton(type: .system)
+        searchToggleButton.translatesAutoresizingMaskIntoConstraints = false
+        searchToggleButton.setImage(UIImage(systemName: "magnifyingglass"), for: .normal)
+        searchToggleButton.addTarget(self, action: #selector(toggleSearch), for: .touchUpInside)
+
+        view.addSubview(searchToggleButton)
+
+        NSLayoutConstraint.activate([
+            searchToggleButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
+            searchToggleButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
+            searchToggleButton.widthAnchor.constraint(equalToConstant: 40),
+            searchToggleButton.heightAnchor.constraint(equalToConstant: 40),
+        ])
+    }
+
+    // MARK: - Search Bar
+
+    private func setupSearchBar() {
+        searchBarContainer = UIView()
+        searchBarContainer.translatesAutoresizingMaskIntoConstraints = false
+        searchBarContainer.backgroundColor = .secondarySystemBackground
+        searchBarContainer.layer.cornerRadius = 8
+        searchBarContainer.isHidden = true
+
+        searchBar = UITextField()
+        searchBar.translatesAutoresizingMaskIntoConstraints = false
+        searchBar.placeholder = "Search clips..."
+        searchBar.font = .systemFont(ofSize: 13)
+        searchBar.clearButtonMode = .whileEditing
+        searchBar.returnKeyType = .search
+        searchBar.delegate = self
+        searchBar.addTarget(self, action: #selector(searchTextChanged), for: .editingChanged)
+
+        let searchIcon = UIImageView(image: UIImage(systemName: "magnifyingglass"))
+        searchIcon.tintColor = .secondaryLabel
+        searchIcon.frame = CGRect(x: 0, y: 0, width: 24, height: 16)
+        searchIcon.contentMode = .scaleAspectFit
+        let leftPadding = UIView(frame: CGRect(x: 0, y: 0, width: 28, height: 16))
+        leftPadding.addSubview(searchIcon)
+        searchBar.leftView = leftPadding
+        searchBar.leftViewMode = .always
+
+        searchBarContainer.addSubview(searchBar)
+        view.addSubview(searchBarContainer)
+
+        NSLayoutConstraint.activate([
+            searchBarContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            searchBarContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
+            searchBarContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -4),
+            searchBarContainer.heightAnchor.constraint(equalToConstant: 34),
+
+            searchBar.topAnchor.constraint(equalTo: searchBarContainer.topAnchor),
+            searchBar.bottomAnchor.constraint(equalTo: searchBarContainer.bottomAnchor),
+            searchBar.leadingAnchor.constraint(equalTo: searchBarContainer.leadingAnchor, constant: 4),
+            searchBar.trailingAnchor.constraint(equalTo: searchBarContainer.trailingAnchor, constant: -4),
+        ])
+    }
+
+    @objc private func toggleSearch() {
+        isSearchExpanded.toggle()
+
+        if isSearchExpanded {
+            searchBarContainer.isHidden = false
+            searchBar.becomeFirstResponder()
+            searchToggleButton.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
+        } else {
+            searchBarContainer.isHidden = true
+            searchBar.resignFirstResponder()
+            searchBar.text = nil
+            searchQuery = nil
+            searchToggleButton.setImage(UIImage(systemName: "magnifyingglass"), for: .normal)
+            refreshClips()
+        }
+    }
+
+    @objc private func searchTextChanged() {
+        searchQuery = searchBar.text
+        refreshClips()
     }
 
     // MARK: - Clips Carousel Setup
@@ -133,22 +241,6 @@ class KeyboardViewController: UIInputViewController {
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.heightAnchor.constraint(equalToConstant: clipsZoneHeight - 8),
-        ])
-    }
-
-    private func setupGlobeButton() {
-        let globeButton = UIButton(type: .system)
-        globeButton.translatesAutoresizingMaskIntoConstraints = false
-        globeButton.setImage(UIImage(systemName: "globe"), for: .normal)
-        globeButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
-
-        view.addSubview(globeButton)
-
-        NSLayoutConstraint.activate([
-            globeButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
-            globeButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
-            globeButton.widthAnchor.constraint(equalToConstant: 40),
-            globeButton.heightAnchor.constraint(equalToConstant: 40),
         ])
     }
 
@@ -179,8 +271,13 @@ class KeyboardViewController: UIInputViewController {
 
     // MARK: - Text Insertion
 
-    private func insertClipText(_ clip: NSManagedObject) {
-        guard let text = bestTextFromClip(clip), !text.isEmpty else { return }
+    private func insertClipText(_ clip: NSManagedObject, stripNewlines: Bool = false) {
+        guard var text = bestTextFromClip(clip), !text.isEmpty else { return }
+
+        if stripNewlines {
+            text = text.replacingOccurrences(of: "\n", with: " ")
+                .replacingOccurrences(of: "  ", with: " ")
+        }
 
         textDocumentProxy.insertText(text)
 
@@ -211,6 +308,68 @@ class KeyboardViewController: UIInputViewController {
         }
 
         return nil
+    }
+
+    // MARK: - Context Menu
+
+    private func contextMenuConfiguration(for clip: NSManagedObject) -> UIContextMenuConfiguration {
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            guard let self = self else { return UIMenu(title: "", children: []) }
+
+            let insertSingleLine = UIAction(
+                title: "Insert as Single Line",
+                image: UIImage(systemName: "text.alignleft")
+            ) { [weak self] _ in
+                self?.insertClipText(clip, stripNewlines: true)
+            }
+
+            let insertWithBreaks = UIAction(
+                title: "Insert with Line Breaks",
+                image: UIImage(systemName: "text.justify")
+            ) { [weak self] _ in
+                self?.insertClipText(clip)
+            }
+
+            let copyToClipboard = UIAction(
+                title: "Copy to Clipboard",
+                image: UIImage(systemName: "doc.on.doc")
+            ) { [weak self] _ in
+                if let text = self?.bestTextFromClip(clip) {
+                    UIPasteboard.general.string = text
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(.success)
+                }
+            }
+
+            let openInApp = UIAction(
+                title: "Open in App",
+                image: UIImage(systemName: "arrow.up.forward.app")
+            ) { _ in
+                if let clipID = clip.value(forKey: "id") as? UUID,
+                   let url = URL(string: "clipcapture://clip/\(clipID.uuidString)") {
+                    self.openURL(url)
+                }
+            }
+
+            return UIMenu(title: "", children: [
+                insertSingleLine,
+                insertWithBreaks,
+                copyToClipboard,
+                openInApp,
+            ])
+        }
+    }
+
+    /// Open a URL from a keyboard extension (uses the shared UIApplication workaround)
+    private func openURL(_ url: URL) {
+        var responder: UIResponder? = self
+        while let nextResponder = responder?.next {
+            if let application = nextResponder as? UIApplication {
+                application.open(url, options: [:], completionHandler: nil)
+                return
+            }
+            responder = nextResponder
+        }
     }
 
     // MARK: - Memory Management
@@ -275,5 +434,28 @@ extension KeyboardViewController: UICollectionViewDelegate {
         guard clipIndex >= 0 && clipIndex < clips.count else { return }
 
         insertClipText(clips[clipIndex])
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemAt indexPath: IndexPath,
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        let isProcessing = sharedDefaults?.bool(forKey: AppConstants.UserDefaultsKeys.processingInProgress) ?? false
+        let clipIndex = isProcessing ? indexPath.item - 1 : indexPath.item
+
+        guard clipIndex >= 0 && clipIndex < clips.count else { return nil }
+
+        return contextMenuConfiguration(for: clips[clipIndex])
+    }
+}
+
+// MARK: - UITextFieldDelegate
+
+extension KeyboardViewController: UITextFieldDelegate {
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        textField.resignFirstResponder()
+        return true
     }
 }
