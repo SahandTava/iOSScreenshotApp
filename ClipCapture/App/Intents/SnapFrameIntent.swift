@@ -84,7 +84,7 @@ struct SnapFrameIntent: AppIntent {
 
 // MARK: - App Shortcut Provider
 
-/// Makes the SnapFrame intent available as an App Shortcut for the Action Button
+/// Makes ClipCapture intents available as App Shortcuts for the Action Button
 struct ClipCaptureShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -96,6 +96,15 @@ struct ClipCaptureShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Snap Screen",
             systemImageName: "text.viewfinder"
+        )
+        AppShortcut(
+            intent: ToggleModeIntent(),
+            phrases: [
+                "Toggle mode with \(.applicationName)",
+                "Switch capture mode with \(.applicationName)"
+            ],
+            shortTitle: "Toggle Mode",
+            systemImageName: "arrow.triangle.2.circlepath"
         )
     }
 }
